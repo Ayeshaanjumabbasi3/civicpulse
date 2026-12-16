@@ -25,4 +25,4 @@ class StatusService:
             )
         complaint.status = target
         complaint.updated_at = datetime.now(UTC)
-        return self.repo.update(complaint)
+        return self.repo.update(complaint, expected=current)

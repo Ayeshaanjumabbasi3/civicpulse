@@ -10,7 +10,7 @@ router = APIRouter(prefix="/api/meta", tags=["meta"])
 def providers(request: Request):
     return {
         "provider": get_settings().triage_provider,
-        "outcomes": list(request.app.state.triage_service.outcomes)[-20:],
+        "outcomes": list(request.app.state.triage_service.outcomes.copy())[-20:],
     }
 
 

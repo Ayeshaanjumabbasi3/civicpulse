@@ -1,4 +1,6 @@
-import json
+from pydantic import ValidationError
+
+from app.schemas.stats import StatsResponse
 
 
 class StatsService:
@@ -12,9 +14,12 @@ class StatsService:
     def get(self):
         cached = self.redis_cache.get("stats:global")
         if cached:
-            return json.loads(cached), "HIT"
+            try:
+                return StatsResponse.model_validate_json(cached).model_dump(), "HIT"
+            except ValidationError:
+                self.invalidate()
         data = self.repo.get_aggregates()
         self.redis_cache.set(
-            "stats:global", json.dumps(data, default=lambda x: x.value), 30
+            "stats:global", StatsResponse.model_validate(data).model_dump_json(), 30
         )
         return data, "MISS"

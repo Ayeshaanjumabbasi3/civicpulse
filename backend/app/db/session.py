@@ -33,6 +33,8 @@ def get_db():
 
 
 def database_is_ready() -> bool:
+    if not get_settings().database_url:
+        return False
     try:
         engine = get_engine()
         with engine.connect() as conn:

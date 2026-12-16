@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from app.core.config import get_settings
 from app.core.errors import ConflictError, NotFoundError
@@ -63,20 +64,16 @@ app.state.stats_service = StatsService(stats_repo, redis_cache)
 
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
-    if (
-        request.method != "POST"
-        or request.url.path != "/api/complaints"
-        or request.method == "OPTIONS"
-    ):
+    if request.method != "POST" or request.url.path.rstrip("/") != "/api/complaints":
         return await call_next(request)
     minute = int(time.time() // 60)
     key = f"ratelimit:{request.client.host if request.client else 'unknown'}:{minute}"
-    count = redis_cache.incr_with_expiry(key, 60)
+    count = await run_in_threadpool(redis_cache.incr_with_expiry, key, 60)
     if count is not None and count > settings.rate_limit_per_minute:
         return JSONResponse(
             {"detail": "Too many requests, please try again shortly."},
             status_code=429,
-            headers={"Retry-After": "60"},
+            headers={"Retry-After": str(60 - int(time.time()) % 60)},
         )
     return await call_next(request)
 

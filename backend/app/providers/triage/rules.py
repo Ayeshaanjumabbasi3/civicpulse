@@ -25,17 +25,25 @@ class RuleBasedTriage:
             "kachra",
             "sanitation",
         ),
+        Category.streetlights: (
+            "streetlight",
+            "street light",
+            "lamp post",
+            "lamppost",
+            "bulb",
+            "dark",
+            "light",
+        ),
         Category.roads: ("road", "pothole", "street", "footpath", "pavement"),
-        Category.streetlights: ("light", "streetlight", "bulb", "dark"),
     }
 
     def triage(self, text, location):
-        value = text.lower()
+        value = re.sub(r"[\s-]+", " ", text.lower())
         category = next(
             (
                 kind
                 for kind, words in self.keywords.items()
-                if any(word in value for word in words)
+                if any(re.search(rf"\b{word}", value) for word in words)
             ),
             Category.other,
         )
@@ -48,15 +56,15 @@ class RuleBasedTriage:
             "urgent",
             "emergency",
             "overflow",
-            "sparks",
+            "spark",
             "accident",
         )
         low = ("cosmetic", "minor", "small")
         priority = (
             Priority.high
-            if any(word in value for word in high)
+            if any(re.search(rf"\b{word}", value) for word in high)
             else Priority.low
-            if any(word in value for word in low)
+            if any(re.search(rf"\b{word}\b", value) for word in low)
             else Priority.normal
         )
         clean = re.sub(r"\s+", " ", text.strip()).strip(" .")

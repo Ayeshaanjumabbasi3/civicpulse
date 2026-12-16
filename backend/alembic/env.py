@@ -9,7 +9,9 @@ from app.db.base import Base
 config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", get_settings().database_url or "")
+config.set_main_option(
+    "sqlalchemy.url", (get_settings().database_url or "").replace("%", "%%")
+)
 target_metadata = Base.metadata
 
 
@@ -33,6 +35,9 @@ def run_migrations_online():
     with connectable.connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
+            # Multiple replicas may start on an empty database at the same time.
+            if connection.dialect.name == "postgresql":
+                connection.exec_driver_sql("SELECT pg_advisory_xact_lock(6149281)")
             context.run_migrations()
 
 

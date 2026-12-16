@@ -62,10 +62,11 @@ class RedisCache:
         if self.client is None:
             return None
         try:
-            count = self.client.incr(key)
-            if count == 1:
-                self.client.expire(key, ttl_seconds)
-            return int(count)
+            with self.client.pipeline(transaction=True) as pipeline:
+                pipeline.incr(key)
+                pipeline.expire(key, ttl_seconds, nx=True)
+                count, _ = pipeline.execute()
+                return int(count)
         except Exception as exc:  # noqa: BLE001 - rate-limit failures are fail-open
             logger.warning("Redis rate limit unavailable: %s", exc)
             return None

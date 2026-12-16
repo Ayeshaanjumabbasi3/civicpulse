@@ -10,10 +10,31 @@ docker compose ps
 
 Open `http://localhost:8080` and check `http://localhost:8000/health`.
 
+## Tests
+
+Use a disposable development database and Redis. Set DATABASE_URL and REDIS_URL for those services and TRIAGE_PROVIDER to simulated. In backend, use Python 3.12 and run
+
+```sh
+python -m pip install -e '.[test]' ruff mypy pytest-cov
+alembic upgrade head
+python scripts/check_openapi_contract.py
+ruff check .
+mypy app
+pytest --cov=app --cov-fail-under=65
+```
+
+In frontend, use Node 22 and run
+
+```sh
+npm ci --include=optional
+npm run test -- --run
+npm run build
+```
+
 ## Kubernetes
 
 ```powershell
-docker compose build backend frontend
+docker compose -p newfolder build backend frontend
 k3d image import newfolder-backend:latest newfolder-frontend:latest -c civicpulse
 kubectl apply -k k8s/overlays/dev
 kubectl get pods,svc,ingress,hpa,vpa -n civicpulse
@@ -49,4 +70,4 @@ For an image rollback, pin the previous known-good SHA in `k8s/overlays/prod/kus
 
 ## Triage and data services
 
-Check `/providers` and backend logs when provider calls fail; `TriageService` falls back to rules. Check `/ready`, the PostgreSQL StatefulSet/PVC, and Redis pod/service logs when dependencies are unavailable. Keep PostgreSQL and Redis ports internal in production.
+Check `/api/meta/providers` and backend logs when provider calls fail; `TriageService` falls back to rules. Check `/ready`, the PostgreSQL StatefulSet/PVC, and Redis pod/service logs when dependencies are unavailable. Keep PostgreSQL and Redis ports internal in production.

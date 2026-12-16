@@ -30,6 +30,7 @@ services:
     deploy: {resources: {limits: {cpus: '0.25', memory: 256M}}}
   ollama:
     image: ollama/ollama:0.11.10
+    profiles: ["ollama"]
     restart: unless-stopped
     volumes: [ollama_models:/root/.ollama]
     networks: [internal]
@@ -49,6 +50,9 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.1-8b-instant}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
       OLLAMA_URL: http://ollama:11434
       TRIAGE_PROVIDER: ${TRIAGE_PROVIDER}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE}

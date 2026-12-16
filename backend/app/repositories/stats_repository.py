@@ -9,36 +9,25 @@ from app.models.enums import Category, Priority, Status
 class StatsRepository:
     def __init__(self, session_factory=None):
         self.session_factory = session_factory
-        self._invalidated = True
 
     def _session(self):
         return self.session_factory() if self.session_factory else Session(get_engine())
 
-    def invalidate(self):
-        self._invalidated = True
-
     def get_aggregates(self):
         with self._session() as db:
-            total = db.scalar(select(func.count()).select_from(ComplaintORM)) or 0
+            total = 0
             categories = {x: 0 for x in Category}
             priorities = {x: 0 for x in Priority}
-            for value, count in db.execute(
-                select(ComplaintORM.category, func.count()).group_by(
-                    ComplaintORM.category
-                )
-            ):
-                categories[Category(value)] = count
-            for value, count in db.execute(
-                select(ComplaintORM.priority, func.count()).group_by(
-                    ComplaintORM.priority
-                )
-            ):
-                priorities[Priority(value)] = count
             by_status = {x: 0 for x in Status}
-            for value, count in db.execute(
-                select(ComplaintORM.status, func.count()).group_by(ComplaintORM.status)
+            # Compute every counter in the same database snapshot.
+            fields = (ComplaintORM.category, ComplaintORM.priority, ComplaintORM.status)
+            for cat, priority, status, count in db.execute(
+                select(*fields, func.count()).group_by(*fields)
             ):
-                by_status[Status(value)] = count
+                categories[Category(cat)] += count
+                priorities[Priority(priority)] += count
+                by_status[Status(status)] += count
+                total += count
             return {
                 "total": total,
                 "by_category": categories,

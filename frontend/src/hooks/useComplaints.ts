@@ -1,2 +1,12 @@
-import {useCallback,useEffect,useState} from 'react'; import {getComplaints} from '../api/complaints'; import type {ComplaintFilters,ComplaintListResponse} from '../api/types';
-export function useComplaints(filters:ComplaintFilters){const [data,setData]=useState<ComplaintListResponse>({items:[],page:1,page_size:10,total:0}); const [loading,setLoading]=useState(true); const refresh=useCallback(()=>{setLoading(true);getComplaints(filters).then(setData).finally(()=>setLoading(false));},[JSON.stringify(filters)]);useEffect(()=>{refresh()},[refresh]);return {...data,loading,refresh};}
+import { useCallback } from "react";
+import { getComplaints } from "../api/complaints";
+import type { ComplaintFilters } from "../api/types";
+import { useResource } from "./useResource";
+export function useComplaints({ category, priority, status, page, page_size }: ComplaintFilters) {
+  const load = useCallback(
+    () => getComplaints({ category, priority, status, page, page_size }),
+    [category, priority, status, page, page_size],
+  );
+  const { data, ...request } = useResource(load);
+  return { ...(data ?? { items: [], page: 1, page_size: 10, total: 0 }), ...request };
+}

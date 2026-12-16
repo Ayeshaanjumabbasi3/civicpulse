@@ -11,3 +11,9 @@ __pycache__/
 .pytest_cache/
 k8s/overlays/**/secret.local.yaml
 node_modules
+.coverage
+.coverage.*
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+*.tsbuildinfo

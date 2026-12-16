@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.errors import ConflictError, NotFoundError
 from app.db.session import get_engine
 from app.models.complaint import Complaint, ComplaintORM
 from app.models.enums import Category, Priority, Status
@@ -24,7 +25,7 @@ class ComplaintRepository(ABC):
         page_size: int,
     ) -> tuple[list[Complaint], int]: ...
     @abstractmethod
-    def update(self, complaint: Complaint) -> Complaint: ...
+    def update(self, complaint: Complaint, expected: Status) -> Complaint: ...
 
 
 class SqlAlchemyComplaintRepository(ComplaintRepository):
@@ -89,18 +90,22 @@ class SqlAlchemyComplaintRepository(ComplaintRepository):
                 query = query.where(ComplaintORM.status == status)
             total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
             rows = db.scalars(
-                query.order_by(ComplaintORM.created_at.desc())
+                query.order_by(ComplaintORM.created_at.desc(), ComplaintORM.id.desc())
                 .offset((page - 1) * page_size)
                 .limit(min(page_size, 100))
             ).all()
             return [self._domain(x) for x in rows], total
 
-    def update(self, complaint):
+    def update(self, complaint, expected):
         key = uuid.UUID(complaint.id)
         with self._session() as db:
-            row = db.get(ComplaintORM, key)
+            row = db.get(ComplaintORM, key, with_for_update=True)
             if row is None:
-                return complaint
+                raise NotFoundError("Complaint not found")
+            if row.status != expected:
+                raise ConflictError(
+                    "Status changed. Refresh the complaint and try again."
+                )
             row.status = complaint.status
             db.commit()
             db.refresh(row)
