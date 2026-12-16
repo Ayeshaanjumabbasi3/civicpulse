@@ -10,7 +10,9 @@ const names: Record<string, string> = {
 };
 export default function AppLayout() {
   const l = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [l.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [l.pathname]);
   return (
     <div className="app-shell">
       <Sidebar />
